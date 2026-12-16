@@ -1,0 +1,56 @@
+
+COMANDOS DE VERIFICACION - FOOTBALLIB (PARTE B)
+
+1. ENTORNO (POWERSHELL)
+
+$env:PATH = "C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64;C:\laragon\bin\composer;$env:PATH"
+ Añade PHP 8.3 y Composer al PATH de la terminal PowerShell actual.
+ Windows por defecto no sabe donde esta las rutas de php y composer 
+
+Get-NetTCPConnection -LocalPort 3306 -State Listen
+ Comprueba si el servidor MySQL está arrancado y escuchando en el puerto 3306.
+
+& "C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysqld.exe" --defaults-file="C:\laragon\bin\mysql\mysql-8.4.3-winx64\my.ini"
+ Inicia manualmente el servidor MySQL de Laragon si no está ejecutándose.
+
+
+2. ESTADO DE LARAVEL Y BASE DE DATOS
+
+php -v
+ Muestra la versión activa de PHP en la terminal para confirmar que es 8.3.
+
+php artisan about
+ Muestra el resumen general de la aplicación Laravel, drivers y configuración activa.
+
+php artisan migrate:status
+ Verifica qué migraciones se han ejecutado en MySQL y si alguna está pendiente.
+
+php artisan migrate:fresh --seed
+ Borra todas las tablas, recrea las migraciones desde cero y carga los datos iniciales (JSON y factories).
+
+
+3. RUTAS, CALIDAD DE CODIGO Y TESTS
+
+php artisan route:list -v --path=api
+ Lista las rutas de la API junto con sus controladores y middlewares asignados.
+
+php vendor/bin/pint --dirty --format agent
+ Comprueba y formatea automáticamente el estilo de los archivos PHP modificados.
+
+php artisan test --filter=ApiPartBTest
+ Ejecuta la suite completa de tests de la Parte B contra MySQL 8.4 sin ensuciar la base de datos.
+
+
+4. SERVIDOR Y PRUEBAS EN VIVO
+
+php artisan serve
+ Arranca el servidor web local de Laravel en http://127.0.0.1:8000 para probar con Postman, Thunder Client o consola.
+
+Invoke-RestMethod -Uri "http://127.0.0.1:8000/api/standing" -Headers @{ "Accept" = "application/json"; "x-api-key" = "p7J4H1G2kLzT9fDxXy3mK8Qc6nA0Wr5vBLpYv7R" }
+ Prueba en vivo el endpoint GET /api/standing autenticando mediante la API-Key.
+
+Invoke-RestMethod -Method Post -Uri "http://127.0.0.1:8000/api/login" -ContentType "application/json" -Headers @{ "Accept" = "application/json" } -Body '{"email":"marbonas@balearfootball.com","password":"12345678"}'
+ Prueba en vivo el endpoint POST /api/login para obtener el Bearer token de Sanctum.
+
+php artisan tinker
+ Abre el intérprete interactivo de Laravel para probar modelos, relaciones y consultas directamente en PHP.
