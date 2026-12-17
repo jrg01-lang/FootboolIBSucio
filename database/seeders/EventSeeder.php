@@ -19,7 +19,7 @@ class EventSeeder extends Seeder
         // Des d'un arxiu JSON
         $jsonData = file_get_contents(env('APP_TEMP') . "events.json");
         $events = json_decode($jsonData, true);
-        $teams = Team::all()->keyBy('name')->toArray(); // Crea un array associatiu [ 'name' => Team ]
+        $teams = Team::all()->keyBy('name'); // Crea un array associatiu [ 'name' => Team ]
 
         try {
             foreach ($events as $event) {

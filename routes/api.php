@@ -26,6 +26,7 @@ Route::bind('user', function (string $value) {
 |--------------------------------------------------------------------------
 */
 Route::post('/register', [RegisteredUserController::class, 'store']);
+//1|j9t9sx4DM4olG35nXIwDUJjb87HaGNS8OfeiOGem542d7a03
 Route::post('/login', [AuthenticatedSessionController::class, 'store']);
 
 /*

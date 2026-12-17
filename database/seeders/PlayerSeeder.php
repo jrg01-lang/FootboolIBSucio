@@ -20,47 +20,39 @@ class PlayerSeeder extends Seeder
         // Des d'un arxiu JSON
         $jsonData = file_get_contents(env('APP_TEMP') . "players.json");
         $stadiums = json_decode($jsonData, true);
-        $countries = Country::all()->keyBy('name')->toArray(); // Crea un array associatiu [ 'name' => Country ]
-        $locations = Location::all()->keyBy('name')->toArray(); // Crea un array associatiu [ 'name' => Location ]
-        
+        $countries = Country::all()->keyBy('name'); // Crea un array associatiu [ 'name' => Country ]
+        $locations = Location::all()->keyBy('name'); // Crea un array associatiu [ 'name' => Location ]
+
         try {
             foreach ($stadiums['stadiums'] as $stadium) {
                 // 'Stadiums'
                 $newStadium = Stadium::create([
-                                            'name' => $stadium['name'],
-                                            'address' => $stadium['address'],
-                                            'location_id' => Location::where('name',$stadium['location'])->value('id'),
-                                        ]);
+                    'name' => $stadium['name'],
+                    'address' => $stadium['address'],
+                    'location_id' => Location::where('name', $stadium['location'])->value('id'),
+                ]);
 
                 // 'Teams'
                 foreach ($stadium['teams'] as $team) {
                     $newTeam = Team::create([
-                                        'name' => $team['name'],
-                                        'stadium_id' => $newStadium->id,
-                                    ]);
+                        'name' => $team['name'],
+                        'stadium_id' => $newStadium->id,
+                    ]);
                     // 'Players'
                     foreach ($team['players'] as $player) {
                         $newPerson = Person::create([
-                                                    'first_name' => $player['first_name'],
-                                                    'last_name' => $player['last_name'],
-                                                    'country_id' => Country::where('name',$player['country'])->value('id'),
-                                                ]);
-                        /*
-                        Player::create([
-                            'nickname' => $player['nickname'],
-                            'shirt_number' => $player['shirt_number'],
-                            'team_id' => $newTeam->id,
-                            'person_id' => $newPerson->id,
-                        ]);*/
-                        
+                            'first_name' => $player['first_name'],
+                            'last_name' => $player['last_name'],
+                            'country_id' => Country::where('name', $player['country'])->value('id'),
+                        ]);
+
+
                         $newPerson->player()->create([
                             'nickname' => $player['nickname'],
                             'shirt_number' => $player['shirt_number'],
                             'team_id' => $newTeam->id,
                         ]);
-                        
                     }
-                    
                 }
             }
         } catch (\Exception $e) {
@@ -68,6 +60,3 @@ class PlayerSeeder extends Seeder
         }
     }
 }
-
-
-

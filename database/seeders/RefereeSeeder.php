@@ -17,7 +17,7 @@ class RefereeSeeder extends Seeder
         // Des d'un arxiu JSON
         $jsonData = file_get_contents(env('APP_TEMP') . "referees.json");
         $referees = json_decode($jsonData, true);
-        $countries = Country::all()->keyBy('name')->toArray(); // Crea un array associatiu [ 'name' => Country ]
+        $countries = Country::all()->keyBy('name'); // Crea un array associatiu [ 'name' => Country ]
 
         try {
             foreach ($referees as $referee) {

@@ -5,7 +5,7 @@ namespace Database\Factories;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use App\Models\User;
 use App\Models\Event;
-
+use App\Models\Role;
 /**
  * @extends \Illuminate\Database\Eloquent\Factories\Factory<\App\Models\Comment>
  */
@@ -20,7 +20,7 @@ class CommentFactory extends Factory
     {
         $eventId = Event::inRandomOrder()->value('id');
         $eventDate = Event::where('id', $eventId)->value('day');
-        $roleVisitorId = Role::where('name', 'visitor')->value('id');
+        $roleVisitorId = Role::where('name', 'visitant')->value('id');
         
         return [
             'comment' => $this->faker->sentence(),

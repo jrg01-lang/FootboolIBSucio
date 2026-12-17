@@ -146,3 +146,50 @@ Siguiendo las diapositivas **15–17 y 21**:
    Get-NetTCPConnection -LocalPort 3306 -State Listen -ErrorAction SilentlyContinue
    ```
 3. *(Opcional para gestionarlo desde la interfaz de Laragon)*: apagar el interruptor de MySQL en Laragon, detener el servicio de Windows `MySQL80` si no se necesita, y volver a activar MySQL desde Laragon.
+
+---
+
+## 10. Incidencias en Migraciones, Seeders y Factories (`migrate --seed` / `migrate:fresh --seed`)
+
+Durante la puesta en marcha de la base de datos `footballIB` se detectaron varios problemas encadenados al ejecutar migraciones y seeders:
+
+### 10.1. `Duplicate entry '00000000A' for key 'users.users_dni_unique'` y `Table 'personal_access_tokens' already exists`
+- **Síntoma**:
+  - Al ejecutar `php artisan migrate --seed` sobre una base de datos ya migrada/poblada previamente, Laravel devolvió `SQLSTATE[42S01]: Base table or view already exists: 1050 Table 'personal_access_tokens' already exists` (registrado en `storage/logs/laravel.log`) y `SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry '00000000A' for key 'users.users_dni_unique'`.
+- **Causa raíz**:
+  - `php artisan migrate --seed` solo ejecuta migraciones pendientes y vuelve a lanzar `DatabaseSeeder` desde cero **sin vaciar** las tablas existentes.
+  - `database/seeders/UserSeeder.php` crea el usuario administrador (`'dni' => '00000000A'`) mediante `User::create(...)` sin comprobar si ya existe, chocando con el índice único `users_dni_unique` de `database/migrations/0001_01_01_000000_create_users_table.php` (del mismo modo, `database/seeders/RoleSeeder.php` usa `Role::Create(...)` sin `firstOrCreate`).
+- **Solución**:
+  - Ejecutar `php artisan migrate:fresh --seed` para eliminar y recrear todas las tablas desde cero antes de ejecutar los seeders (o utilizar `firstOrCreate` / `updateOrCreate` en los seeders si se quieren re-ejecutar sin limpiar la BD).
+
+### 10.2. `Column 'user_id' cannot be null` en `CommentFactory` (y `Class "Database\Factories\Role" not found`)
+- **Síntoma**:
+  - `Comment::factory(100)->create()` en `database/seeders/DatabaseSeeder.php` falló primero con `Class "Database\Factories\Role" not found` (registrado en `storage/logs/laravel.log` antes de añadir `use App\Models\Role;`) y, tras importarlo, con:
+    `SQLSTATE[23000]: Integrity constraint violation: 1048 Column 'user_id' cannot be null`.
+- **Causa raíz**:
+  - En `database/factories/CommentFactory.php` se consultaba el rol `'visitor'` (`Role::where('name', 'visitor')->value('id')`), mientras que `database/seeders/RoleSeeder.php` y `database/factories/UserFactory.php` utilizan el nombre **`'visitant'`**.
+  - Al no encontrar el rol `'visitor'`, `$roleVisitorId` valía `null`, haciendo que `User::where('role_id', $roleVisitorId)->inRandomOrder()->value('id')` devolviese `null`.
+- **Solución aplicada**:
+  - Sustituir `'visitor'` por `'visitant'` en `database/factories/CommentFactory.php`.
+
+### 10.3. `Column 'event_id' cannot be null` en `CommentFactory` por fallos silenciosos en los seeders (`->toArray()`)
+- **Síntoma**:
+  - Tras resolver `user_id`, `Comment::factory(100)->create()` falló con `SQLSTATE[23000]: Integrity constraint violation: 1048 Column 'event_id' cannot be null` (y fechas generadas de décadas anteriores como `1980-12-18` o `2001-11-17` al evaluar `dateTimeBetween(null, 'now')`).
+- **Causa raíz**:
+  - Cinco seeders indexaban sus colecciones con `->keyBy('name')->toArray()` y después accedían a `->id` como si siguieran siendo objetos Eloquent:
+    - `database/seeders/ProvinceSeeder.php`
+    - `database/seeders/LocationSeeder.php`
+    - `database/seeders/RefereeSeeder.php`
+    - `database/seeders/PlayerSeeder.php`
+    - `database/seeders/EventSeeder.php`
+  - Al convertir a array con `->toArray()`:
+    1. En PHP falla el acceso a propiedad sobre array (`Attempt to read property "id" on array`).
+    2. Además, los modelos (`Country`, `Province`, `Location`, `Team`) definen `protected $hidden = ['id'];`, por lo que `->toArray()` también suprime la clave `'id'`.
+  - Como esos seeders capturaban `\Exception` en bloques `try / catch`, la ejecución de `db:seed` no se detenía y dejaba errores silenciosos en `storage/logs/laravel.log` en cascada:
+    1. `ProvinceSeeder` y `LocationSeeder` no poblaban provincias ni localidades (`Attempt to read property "id" on array` / `Column 'country_id' cannot be null`).
+    2. `RefereeSeeder` registraba `Attempt to read property "id" on array`.
+    3. `PlayerSeeder` registraba `Column 'location_id' cannot be null` al intentar crear `Poliesportiu Germans Escalas`, dejando `teams` vacía.
+    4. `EventSeeder` registraba `Undefined array key "Atlético Despiste"`, dejando `events` vacía.
+    5. Finalmente, en `CommentFactory`, `Event::inRandomOrder()->value('id')` y `$eventDate` devolvían `null`.
+- **Solución aplicada**:
+  - Se eliminó `->toArray()` en `ProvinceSeeder.php`, `LocationSeeder.php`, `RefereeSeeder.php`, `PlayerSeeder.php` y `EventSeeder.php` para mantener colecciones de modelos Eloquent (`->keyBy('name')`) y poder acceder correctamente a `->id` antes de volver a ejecutar `php artisan migrate:fresh --seed`.

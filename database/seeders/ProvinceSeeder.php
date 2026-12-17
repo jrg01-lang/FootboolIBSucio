@@ -17,7 +17,7 @@ class ProvinceSeeder extends Seeder
             foreach (['provincias_espana.json', 'provincias_francia.json'] as $file) {
                 $jsonData = file_get_contents(env('APP_TEMP') . $file);
                 $provinces = json_decode($jsonData, true);
-                $countries = Country::all()->keyBy('name')->toArray(); // Crea un array asociatiu [ 'name' => Country ]
+                $countries = Country::all()->keyBy('name'); // Crea un array asociatiu [ 'name' => Country ]
 
                 foreach ($provinces as $province) {
                     Province::create([

@@ -17,7 +17,7 @@ class LocationSeeder extends Seeder
             foreach (['localidades_espana.json', 'localidades_francia.json'] as $file) {
                 $jsonData = file_get_contents(env('APP_TEMP') . $file);
                 $locations = json_decode($jsonData, true);
-                $provinces = Province::all()->keyBy('name')->toArray(); // Crea un array asociatiu [ 'name' => Province ]
+                $provinces = Province::all()->keyBy('name'); // Crea un array asociatiu [ 'name' => Province ]
 
                 foreach ($locations as $location) {
                     Location::create([
